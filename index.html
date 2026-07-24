@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heartforge — Private Digital Exhibition Studio</title>
+<meta name="description" content="Heartforge is a private digital exhibition studio. Some stories deserve forever.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #060504;
+  --bg-elevated: rgba(255,255,255,0.032);
+  --bg-glass: rgba(20,17,14,0.52);
+  --bg-glass-strong: rgba(20,17,14,0.68);
+  --text: #f6efe5;
+  --text-muted: rgba(246,239,229,0.74);
+  --text-faint: rgba(246,239,229,0.48);
+  --text-dim: rgba(246,239,229,0.22);
+  --gold: #d9b273;
+  --gold-light: #f6e0b6;
+  --gold-soft: #b98a4e;
+  --gold-dim: rgba(217,178,115,0.14);
+  --onyx: #0b0908;
+  --border: rgba(255,255,255,0.10);
+  --border-soft: rgba(255,255,255,0.06);
+  --border-gold: rgba(217,178,115,0.28);
+  --scrim: rgba(4,3,3,0.86);
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-slow: cubic-bezier(0.16, 1, 0.34, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.4, 1);
+  --marble: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.011' numOctaves='5' seed='11' stitchTiles='stitch'/><feColorMatrix type='matrix' values='0 0 0 0 0.85  0 0 0 0 0.71  0 0 0 0 0.46  0 0 0 0.05 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='4'/><feColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.05 0'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; background: var(--onyx); }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 300;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  position: relative;
+}
+
+body.hero-locked { height: 100vh; overflow: hidden; }
+
+::selection { background: var(--gold-dim); color: var(--gold-light); }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 1px solid var(--gold); outline-offset: 4px; }
+img { max-width: 100%; display: block; }
+
+/* ─────────────────────  Ambient video backdrop  ───────────────────── */
+.bg-media {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--onyx);
+}
+.bg-media video {
+  position: absolute;
+  top: 50%; left: 50%;
+  min-width: 100%; min-height: 100%;
+  width: auto; height: auto;
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+  filter: brightness(1.22) saturate(1.14) contrast(1.03);
+  opacity: 0;
+  transition: opacity 2.4s var(--ease-slow);
+}
+.bg-media video.is-ready { opacity: 0.5; }
+
+.bg-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(217,178,115,0.07), transparent 60%),
+    linear-gradient(180deg, rgba(4,3,3,0.72) 0%, rgba(4,3,3,0.87) 22%, rgba(4,3,3,0.9) 100%);
+}
+
+.bg-grain {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: overlay;
+  background-image: var(--grain);
+  background-size: 180px 180px;
+}
+
+/* Cursor glow (desktop only) */
+.cursor-glow {
+  position: fixed;
+  z-index: 0;
+  width: 480px; height: 480px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(217,178,115,0.10), transparent 70%);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.6s var(--ease);
+  will-change: transform;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cursor-glow.is-active { opacity: 1; }
+}
+
+:focus-visible { outline: 1px solid var(--gold); outline-offset: 4px; }
+
+.container { max-width: 760px; margin: 0 auto; padding: 0 1.75rem; position: relative; z-index: 1; }
+.container-wide { max-width: 1120px; margin: 0 auto; padding: 0 1.75rem; position: relative; z-index: 1; }
+
+.eyebrow {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 500;
+  display: block;
+  margin-bottom: 1.25rem;
+  position: relative;
+}
+.eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 18px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+  margin-right: 0.6em;
+  vertical-align: middle;
+  transform: translateY(-2px);
+}
+.section-center .eyebrow::before { display: none; }
+
+/* ─────────────────────────  Reveal-on-scroll  ──────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(34px) scale(0.985);
+  filter: blur(6px);
+  transition: opacity 1.3s var(--ease-slow), transform 1.3s var(--ease-slow), filter 1.3s var(--ease-slow);
+}
+.reveal.is-visible { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.22s; }
+.reveal-delay-3 { transition-delay: 0.34s; }
+.reveal-delay-4 { transition-delay: 0.46s; }
+.reveal-delay-5 { transition-delay: 0.58s; }
+.reveal-delay-6 { transition-delay: 0.7s; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; filter: none; transition: none; }
+  .hero-word, .hero-line, .hero-cta, .hero-note { animation: none !important; opacity: 1 !important; }
+  #hero.hero-exit { transition: none !important; }
+  .bg-media video { opacity: 0.5 !important; }
+}
+
+/* ─────────────────────────────  Hero  ──────────────────────────────── */
+#hero {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse 80% 60% at 50% 38%, rgba(217,178,115,0.09), transparent 65%), var(--onyx);
+  text-align: center;
+  padding: 2rem;
+  transition: opacity 1.2s var(--ease-slow), transform 1.2s var(--ease-slow), filter 1.2s var(--ease-slow);
+}
+#hero.hero-exit { opacity: 0; transform: scale(1.035); filter: blur(10px); pointer-events: none; visibility: hidden; }
+#hero.hero-done { display: none; }
+
+.hero-inner { max-width: 640px; position: relative; }
+
+.hero-word {
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 2.4vw, 1.15rem);
+  letter-spacing: 0.46em;
+  font-weight: 400;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  opacity: 0;
+  animation: heroFadeUp 1.5s var(--ease-slow) forwards;
+  animation-delay: 0.3s;
+}
+
+.hero-line {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(2.1rem, 6vw, 3.8rem);
+  background: linear-gradient(100deg, var(--text) 30%, var(--gold-light) 55%, var(--text) 75%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin: 2rem 0 2.75rem;
+  opacity: 0;
+  animation: heroFadeUp 1.6s var(--ease-slow) forwards, heroSheen 9s linear infinite;
+  animation-delay: 1.5s, 3s;
+}
+
+.hero-cta { opacity: 0; animation: heroFadeUp 1.3s var(--ease-slow) forwards; animation-delay: 2.9s; }
+
+.hero-note {
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-top: 2rem;
+  opacity: 0;
+  animation: heroFadeUp 1.3s var(--ease-slow) forwards;
+  animation-delay: 3.5s;
+}
+
+@keyframes heroFadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes heroSheen { 0% { background-position: 0% 0; } 100% { background-position: -220% 0; } }
+
+.btn-ghost {
+  display: inline-block;
+  padding: 1.05rem 2.8rem;
+  border: 1px solid var(--border-gold);
+  border-radius: 2px;
+  background: rgba(217,178,115,0.03);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--gold-light);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.55s var(--ease), background 0.55s var(--ease), transform 0.55s var(--ease), box-shadow 0.55s var(--ease);
+}
+.btn-ghost:hover {
+  border-color: var(--gold);
+  background: var(--gold-dim);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px rgba(217,178,115,0.14);
+}
+
+.btn-solid {
+  display: inline-block;
+  padding: 1.2rem 3.2rem;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #a97a3f 0%, #ecd39c 48%, #b98a4e 100%);
+  background-size: 200% 200%;
+  color: #17130c;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 18px 40px rgba(150,108,53,0.28);
+  transition: transform 0.55s var(--ease), box-shadow 0.55s var(--ease), background-position 0.8s var(--ease);
+}
+.btn-solid:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 22px 50px rgba(150,108,53,0.36);
+  background-position: 100% 100%;
+}
+
+/* ────────────────────────────  Sections  ───────────────────────────── */
+main { position: relative; z-index: 1; }
+
+.section { padding: clamp(5.5rem, 11vw, 10rem) 0; position: relative; }
+
+.section-border-top { position: relative; }
+.section-border-top::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: min(88%, 640px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-gold) 20%, var(--border-gold) 80%, transparent);
+}
+
+.section h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 4.4vw, 3.2rem);
+  line-height: 1.18;
+  color: var(--text);
+}
+
+.section-center { text-align: center; }
+
+/* Intro */
+#intro p.lede {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+  font-weight: 400;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+/* ─────────────────────────  Stone / gallery panel  ──────────────────── */
+.commission-card, .trust-panel, .option-card, .journey-card {
+  position: relative;
+  isolation: isolate;
+}
+.commission-card::after, .trust-panel::after, .option-card::after, .journey-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--marble);
+  background-size: 320px 320px;
+  opacity: 0.55;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+.commission-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), inset 0 0 60px rgba(217,178,115,0.03), 0 34px 80px rgba(0,0,0,0.5);
+  padding: clamp(2.5rem, 6vw, 4.75rem);
+  text-align: center;
+  overflow: hidden;
+  transition: transform 0.7s var(--ease), box-shadow 0.7s var(--ease), border-color 0.7s var(--ease);
+}
+.commission-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-gold);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 0 70px rgba(217,178,115,0.05), 0 40px 90px rgba(0,0,0,0.55);
+}
+.commission-card::before {
+  content: '';
+  position: absolute;
+  top: -1px; left: 8%; right: 8%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0.7;
+}
+.commission-card h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-style: italic;
+  font-size: clamp(1.9rem, 4vw, 2.7rem);
+  color: var(--gold-light);
+  margin-bottom: 1.5rem;
+}
+.commission-card p { color: var(--text-muted); font-size: 1.02rem; max-width: 560px; margin: 0 auto; line-height: 1.9; }
+
+/* Why Heartforge Exists */
+#why .stanza {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.5rem, 3.4vw, 2.4rem);
+  line-height: 1.72;
+  color: var(--text);
+}
+#why .stanza.dim { color: var(--text-faint); }
+#why .stanza-gap { margin-top: 2.5rem; }
+
+/* Journey grid */
+.journey-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border-soft);
+  border: 1px solid var(--border-soft);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.journey-card {
+  background: rgba(11,9,8,0.62);
+  padding: 2.85rem 2.3rem;
+  transition: background 0.6s var(--ease), transform 0.6s var(--ease);
+}
+.journey-card:hover { background: rgba(217,178,115,0.05); transform: translateY(-2px); }
+.journey-card .num {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.7rem;
+  color: var(--gold);
+  display: block;
+  margin-bottom: 1.4rem;
+}
+.journey-card h3 { font-family: var(--font-display); font-weight: 500; font-size: 1.38rem; margin-bottom: 0.85rem; color: var(--text); }
+.journey-card p { color: var(--text-faint); font-size: 0.92rem; line-height: 1.78; }
+
+/* Why limited */
+#limited p { color: var(--text-muted); font-size: 1.05rem; line-height: 1.9; }
+
+/* Timeline */
+.timeline { position: relative; padding-left: 2.5rem; }
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 5px; top: 0.5rem; bottom: 0.5rem;
+  width: 1px;
+  background: linear-gradient(180deg, var(--gold), var(--border) 85%, transparent);
+}
+.timeline-step { position: relative; padding-bottom: 3rem; }
+.timeline-step:last-child { padding-bottom: 0; }
+.timeline-step::before {
+  content: '';
+  position: absolute;
+  left: -2.5rem; top: 0.4rem;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--onyx);
+  border: 1px solid var(--gold);
+  box-shadow: 0 0 0 4px rgba(217,178,115,0.08);
+}
+.timeline-step .t-label { font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.5rem; display: block; }
+.timeline-step h3 { font-family: var(--font-display); font-weight: 500; font-size: 1.42rem; color: var(--text); margin-bottom: 0.4rem; }
+.timeline-step p { color: var(--text-faint); font-size: 0.95rem; line-height: 1.72; }
+
+/* Entrusted */
+.trust-panel {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  padding: clamp(2.5rem, 5vw, 3.9rem);
+  text-align: center;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 26px 64px rgba(0,0,0,0.4);
+}
+.trust-panel p { color: var(--text-muted); font-size: 1.02rem; line-height: 1.92; max-width: 620px; margin: 0 auto; }
+
+/* Commission options */
+.options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.option-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 26px 64px rgba(0,0,0,0.4);
+  padding: clamp(2.25rem, 4vw, 3.1rem);
+  transition: transform 0.65s var(--ease), border-color 0.65s var(--ease), box-shadow 0.65s var(--ease);
+}
+.option-card:hover { transform: translateY(-5px); border-color: var(--border-gold); box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 32px 74px rgba(0,0,0,0.46); }
+.option-card .eyebrow { margin-bottom: 0.5rem; }
+.option-card h3 { font-family: var(--font-display); font-weight: 400; font-style: italic; font-size: 1.75rem; color: var(--text); margin-bottom: 1rem; }
+.option-card p { color: var(--text-faint); font-size: 0.92rem; line-height: 1.8; margin-bottom: 1.75rem; }
+.option-card .price { font-family: var(--font-display); font-size: 2.15rem; color: var(--gold-light); border-top: 1px solid var(--border-soft); padding-top: 1.5rem; }
+.option-card .price span { display: block; font-family: var(--font-body); font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.5rem; }
+.options-note { text-align: center; color: var(--text-faint); font-size: 0.9rem; max-width: 520px; margin: 2.75rem auto 0; line-height: 1.8; }
+
+/* FAQ */
+.faq-item { border-bottom: 1px solid var(--border-soft); }
+.faq-item summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 1.85rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  font-family: var(--font-display);
+  font-size: 1.22rem;
+  color: var(--text);
+  transition: color 0.4s var(--ease);
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary:hover { color: var(--gold-light); }
+.faq-item .plus { flex-shrink: 0; width: 22px; height: 22px; position: relative; }
+.faq-item .plus::before, .faq-item .plus::after { content: ''; position: absolute; background: var(--gold); transition: transform 0.45s var(--ease); }
+.faq-item .plus::before { top: 50%; left: 0; width: 100%; height: 1px; transform: translateY(-50%); }
+.faq-item .plus::after { left: 50%; top: 0; height: 100%; width: 1px; transform: translateX(-50%); }
+.faq-item[open] .plus::after { transform: translateX(-50%) rotate(90deg); opacity: 0; }
+.faq-item .faq-body { padding: 0 0 1.95rem; color: var(--text-faint); font-size: 0.95rem; line-height: 1.88; max-width: 620px; }
+
+/* Final CTA */
+#cta { text-align: center; }
+#cta p { font-family: var(--font-display); font-size: clamp(1.3rem, 2.6vw, 1.75rem); font-style: italic; color: var(--text-muted); margin-bottom: 2.5rem; }
+
+/* Footer */
+footer { border-top: 1px solid var(--border-soft); padding: 3.75rem 0 3.25rem; text-align: center; position: relative; z-index: 1; }
+footer .word { font-family: var(--font-body); font-size: 0.82rem; letter-spacing: 0.36em; color: var(--text-muted); margin-bottom: 0.6rem; }
+footer .tag { font-size: 0.78rem; color: var(--text-dim); margin-bottom: 1.75rem; }
+footer .links { display: flex; justify-content: center; gap: 2rem; font-size: 0.75rem; letter-spacing: 0.06em; }
+footer .links a { color: var(--text-faint); transition: color 0.4s var(--ease); position: relative; }
+footer .links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: var(--gold); transform: scaleX(0); transition: transform 0.4s var(--ease); transform-origin: left; }
+footer .links a:hover { color: var(--gold-light); }
+footer .links a:hover::after { transform: scaleX(1); }
+
+/* Responsive */
+@media (max-width: 820px) {
+  .journey-grid { grid-template-columns: 1fr; }
+  .options-grid { grid-template-columns: 1fr; }
+}
+
+/* ─────────────────────────  Legal pages  ───────────────────────── */
+.site-header { padding: 2.75rem 0 1rem; text-align: center; position: relative; z-index: 1; }
+.site-header .word { font-family: var(--font-body); font-size: 0.8rem; letter-spacing: 0.36em; color: var(--text-muted); transition: color 0.4s var(--ease); }
+.site-header .word:hover { color: var(--gold-light); }
+
+.legal-hero { padding: 3rem 0 2.25rem; text-align: center; border-bottom: 1px solid var(--border-soft); position: relative; z-index: 1; }
+.legal-hero .eyebrow { justify-content: center; display: flex; }
+.legal-hero .eyebrow::before { display: none; }
+.legal-hero h1 { font-family: var(--font-display); font-weight: 400; font-style: italic; font-size: clamp(2.1rem, 5vw, 3.1rem); color: var(--text); margin-bottom: 1rem; }
+.legal-hero .updated { font-size: 0.78rem; letter-spacing: 0.08em; color: var(--text-dim); }
+.legal-hero .intro { max-width: 600px; margin: 1.75rem auto 0; color: var(--text-muted); font-size: 1rem; line-height: 1.88; }
+
+.legal-body { max-width: 680px; margin: 0 auto; padding: 4.25rem 1.75rem 6.5rem; position: relative; z-index: 1; }
+.legal-body section { margin-bottom: 3.4rem; }
+.legal-body section:last-child { margin-bottom: 0; }
+.legal-body h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.55rem; color: var(--gold-light); margin-bottom: 1.15rem; display: flex; align-items: baseline; gap: 0.75rem; }
+.legal-body h2 .n { font-family: var(--font-body); font-size: 0.75rem; color: var(--text-dim); letter-spacing: 0.1em; }
+.legal-body p { color: var(--text-muted); font-size: 0.97rem; line-height: 1.92; margin-bottom: 1.1rem; }
+.legal-body p:last-child { margin-bottom: 0; }
+.legal-body ul { margin: 0 0 1.1rem; padding-left: 1.3rem; color: var(--text-muted); font-size: 0.97rem; line-height: 1.88; }
+.legal-body li { margin-bottom: 0.5rem; }
+.legal-body li:last-child { margin-bottom: 0; }
+.legal-body strong { color: var(--text); font-weight: 500; }
+.legal-body a.inline-link { color: var(--gold-light); border-bottom: 1px solid var(--gold-dim); transition: border-color 0.4s var(--ease); }
+.legal-body a.inline-link:hover { border-color: var(--gold); }
+
+.legal-note { border: 1px solid var(--border); border-radius: 12px; background: var(--bg-glass); backdrop-filter: blur(20px); padding: 1.6rem 1.85rem; font-size: 0.88rem; color: var(--text-faint); line-height: 1.85; }
+
+.legal-nav-back { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 2rem; transition: color 0.4s var(--ease); }
+.legal-nav-back:hover { color: var(--gold-light); }
+
+</style>
+</head>
+<body class="hero-locked">
+
+  <!-- Ambient video backdrop -->
+  <div class="bg-media" aria-hidden="true">
+    <video autoplay muted loop playsinline preload="auto" id="bg-video">
+      <source src="heartforge-ambient.mp4" type="video/mp4">
+    </video>
+  </div>
+  <div class="bg-scrim" aria-hidden="true"></div>
+  <div class="bg-grain" aria-hidden="true"></div>
+  <div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
+
+  <!-- ══════════════════════════  HERO (locked, full-viewport)  ═══════════════════════════ -->
+  <div id="hero">
+    <div class="hero-inner">
+      <h1 class="hero-word">Heartforge</h1>
+      <p class="hero-line">Some Stories Deserve Forever.</p>
+      <div class="hero-cta">
+        <button class="btn-ghost" id="begin-btn" type="button">Begin Your Commission</button>
+      </div>
+      <p class="hero-note">Limited Monthly Commissions</p>
+    </div>
+  </div>
+
+  <main id="main-content">
+
+    <!-- ══════════════════════════  1. What is Heartforge  ═══════════════════════════ -->
+    <section class="section" id="intro">
+      <div class="container section-center">
+        <p class="lede reveal">Heartforge is a private digital exhibition studio — a quiet, dedicated space where a life is gathered, honoured, and carefully shaped into a handcrafted digital exhibition. Created not to be watched once and forgotten, but to be revisited, shared, and treasured for years to come.</p>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════  2. Current Commission  ═══════════════════════════ -->
+    <section class="section section-border-top" id="commission">
+      <div class="container">
+        <span class="eyebrow reveal section-center" style="display:block;">Current Commission</span>
+        <div class="commission-card reveal reveal-delay-1">
+          <h3>The Birthday Exhibition</h3>
+          <p>Heartforge's inaugural exhibition experience — created not simply to celebrate a birthday, but to honour a life. Every photograph, every voice, every quiet detail you share is gathered into a single exhibition built around the person you're honouring, and delivered as a keepsake meant to outlast the celebration itself.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════  3. Why Heartforge Exists  ═══════════════════════════ -->
+    <section class="section section-border-top" id="why">
+      <div class="container section-center">
+        <p class="stanza reveal">
+          Every photograph captures a moment.<br>
+          Every video preserves a voice.<br>
+          Every ordinary day quietly becomes part of someone's story.
+        </p>
+        <p class="stanza stanza-gap reveal reveal-delay-2 dim">
+          Time moves on.<br>
+          Memories fade.
+        </p>
+        <p class="stanza stanza-gap reveal reveal-delay-4">
+          Heartforge exists so the people who matter most are never remembered by fragments alone.
+        </p>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════  4. Your Journey Begins Here  ═══════════════════════════ -->
+    <section class="section section-border-top" id="journey">
+      <div class="container-wide">
+        <div class="section-center reveal" style="margin-bottom: 3.5rem;">
+          <span class="eyebrow">The Process</span>
+          <h2>Your Journey Begins Here</h2>
+        </div>
+        <div class="journey-grid">
+          <div class="journey-card reveal reveal-delay-1">
+            <span class="num">I</span>
+            <h3>Enquire About a Commission</h3>
+            <p>Every Heartforge commission begins with a simple enquiry. We'll confirm availability for your preferred celebration date before inviting you to proceed.</p>
+          </div>
+          <div class="journey-card reveal reveal-delay-2">
+            <span class="num">II</span>
+            <h3>Secure Your Commission</h3>
+            <p>Once availability has been confirmed, Heartforge Support will guide you through securing your commission. Your Commission Reference is reserved exclusively for you for 24 hours. If your commission isn't secured within that time, the reservation is released and cannot be guaranteed again.</p>
+          </div>
+          <div class="journey-card reveal reveal-delay-3">
+            <span class="num">III</span>
+            <h3>Meet Your Exhibition Concierge</h3>
+            <p>Once your commission has been successfully secured, you'll be introduced to your dedicated Exhibition Concierge. They'll personally guide you throughout your commission, answer your questions, and ensure every stage of your experience progresses smoothly.</p>
+          </div>
+          <div class="journey-card reveal reveal-delay-4">
+            <span class="num">IV</span>
+            <h3>The Heartforge Journey</h3>
+            <p>Your Exhibition Concierge will invite you into the Heartforge Journey — a private guided experience where you'll share the story of the person you're celebrating. Once completed, your Journey enters production and cannot be revisited without starting a new commission.</p>
+          </div>
+          <div class="journey-card reveal reveal-delay-5">
+            <span class="num">V</span>
+            <h3>Production</h3>
+            <p>Every exhibition is individually handcrafted by our creative team. Every photograph, story, and detail is thoughtfully curated and refined into a single exhibition worthy of the life it celebrates.</p>
+          </div>
+          <div class="journey-card reveal reveal-delay-6">
+            <span class="num">VI</span>
+            <h3>Delivery</h3>
+            <p>Once your exhibition is complete, your Exhibition Concierge personally delivers it, along with Heartforge's warmest wishes for your celebration.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════  5. Why Commissions Are Limited  ═══════════════════════════ -->
+    <section class="section section-border-top" id="limited">
+      <div class="container section-center">
+        <span class="eyebrow reveal">Why Commissions Are Limited</span>
+        <p class="reveal reveal-delay-1">Every exhibition is handcrafted from beginning to end. To preserve that quality and the attention each story deserves, we accept only a limited number of commissions each month.</p>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════  6. Crafted With Time  ═══════════════════════════ -->
+    <section class="section section-border-top" id="timeline">
+      <div class="container">
+        <div class="section-center reveal" style="margin-bottom: 3.5rem;">
+          <span class="eyebrow">Crafted With Time</span>
+          <h2>Your Commission</h2>
+          <p style="color: var(--text-faint); margin-top: 1rem; font-size: 0.95rem;">Your Exhibition Concierge will guide you through each stage, helping ensure your commission progresses comfortably and on schedule.</p>
+        </div>
+        <div class="timeline">
+          <div class="timeline-step reveal reveal-delay-1">
+            <span class="t-label">Week One</span>
+            <h3>Complete Your Heartforge Journey</h3>
+            <p>Complete your Heartforge Journey and submit everything needed for production.</p>
+          </div>
+          <div class="timeline-step reveal reveal-delay-2">
+            <span class="t-label">Weeks Two &amp; Three</span>
+            <h3>Creative Review &amp; Production</h3>
+            <p>Creative review, production, refinement and quality assurance.</p>
+          </div>
+          <div class="timeline-step reveal reveal-delay-3">
+            <span class="t-label">Delivery</span>
+            <h3>Personally Delivered</h3>
+            <p>Your completed exhibition is personally delivered by your Exhibition Concierge.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════  7. Entrusted To Us  ═══════════════════════════ -->
+    <section class="section section-border-top" id="trust">
+      <div class="container">
+        <span class="eyebrow reveal section-center" style="display:block;">Entrusted To Us</span>
+        <div class="trust-panel reveal reveal-delay-1">
+          <p>Every photograph, video, and story entrusted to Heartforge is used solely for the creation of your commissioned exhibition. Never reused. Never shared. Securely removed after production, in accordance with our privacy policy.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════  8. Commission Options  ═══════════════════════════ -->
+    <section class="section section-border-top" id="options">
+      <div class="container-wide">
+        <div class="section-center reveal" style="margin-bottom: 3.5rem;">
+          <span class="eyebrow">Commission Options</span>
+          <h2>The Commission</h2>
+        </div>
+        <div style="max-width: 460px; margin: 0 auto;">
+          <div class="option-card reveal reveal-delay-1">
+            <span class="eyebrow">Standard Commission</span>
+            <h3>One Exhibition. One Standard.</h3>
+            <p>Every Heartforge Exhibition receives the same level of craftsmanship, creativity and care.</p>
+            <p>Priority scheduling may occasionally be available upon request and is considered individually based on our current production capacity.</p>
+            <div class="price"><span>Commission Fee</span>£99</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════  9. FAQ  ═══════════════════════════ -->
+    <section class="section section-border-top" id="faq">
+      <div class="container">
+        <div class="section-center reveal" style="margin-bottom: 3rem;">
+          <span class="eyebrow">Frequently Asked Questions</span>
+          <h2>A Few Things to Know</h2>
+        </div>
+        <div class="reveal reveal-delay-1">
+
+          <details class="faq-item">
+            <summary>How long does the Heartforge Journey take?<span class="plus"></span></summary>
+            <div class="faq-body">The Heartforge Journey is designed to be completed within one week, giving you ample time to thoughtfully share the details that make your exhibition truly personal. If you're ready sooner, you're welcome to complete it earlier. Once your Journey is complete, your Exhibition Concierge will guide you through the next stage of your commission.</div>
+          </details>
+
+          <details class="faq-item">
+            <summary>How do I secure a commission?<span class="plus"></span></summary>
+            <div class="faq-body">Begin by enquiring about commission availability. If a commission is available for your preferred celebration date, we'll guide you through the next steps. Once your commission has been successfully secured, your Exhibition Concierge will be assigned and your Heartforge Journey can begin.</div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Who is my Exhibition Concierge?<span class="plus"></span></summary>
+            <div class="faq-body">Your Exhibition Concierge is your dedicated guide throughout your commission. From the moment your commission is successfully secured until your completed exhibition is delivered, they'll personally assist you, answer your questions, and ensure every stage of your experience runs smoothly.</div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Why are commissions limited?<span class="plus"></span></summary>
+            <div class="faq-body">Every Heartforge Exhibition is individually handcrafted from beginning to end. Limiting the number of commissions we accept allows our creative team to give every story the time, care, and attention it deserves without compromising quality.</div>
+          </details>
+
+          <details class="faq-item">
+            <summary>What if my celebration is less than one month away?<span class="plus"></span></summary>
+            <div class="faq-body">We recommend beginning approximately one month before your celebration to allow adequate time for your Journey and production. If your celebration is sooner, you're still welcome to enquire. We'll review our production capacity and let you know whether we're able to accommodate your requested timeline.</div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Can I submit additional media later?<span class="plus"></span></summary>
+            <div class="faq-body">Additional media requests are considered individually. If you'd like to include more photographs or videos after beginning your commission, speak with your Exhibition Concierge. They'll advise whether additional submissions can still be accommodated based on your commission's current stage.</div>
+          </details>
+
+          <details class="faq-item">
+            <summary>What happens if I do not complete my Journey within one week?<span class="plus"></span></summary>
+            <div class="faq-body">Your Heartforge Journey is intended to be completed within one week to keep your commission on schedule. If we haven't heard from you after three days, your Exhibition Concierge will send a gentle reminder. If your Journey remains incomplete after one week, a final 24-hour reminder will be issued. Should we still receive no response, your commission will be marked inactive and your Journey will become unavailable. To continue, you'll need to contact Heartforge Support to request reactivation, which is subject to availability. Please note that commission fees are non-refundable.</div>
+          </details>
+
+          <details class="faq-item">
+            <summary>What happens if my Commission Reference is released after 24 hours?<span class="plus"></span></summary>
+            <div class="faq-body">If payment isn't completed within 24 hours, your Commission Reference is automatically released and can no longer be used. You're welcome to enquire about a new commission at any time. If availability still exists, Heartforge Support will issue a new Commission Reference for you. Please note that every Commission Reference is unique, and previously released references cannot be reactivated or transferred.</div>
+          </details>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════  Final CTA  ═══════════════════════════ -->
+    <section class="section section-border-top" id="cta">
+      <div class="container">
+        <p class="reveal">Every Heartforge Exhibition begins with a conversation. If you're ready to honour someone through a handcrafted digital exhibition, we'd be delighted to hear from you.</p>
+        <a href="#" id="enquire-link" class="btn-solid reveal reveal-delay-1">Enquire About a Commission</a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ══════════════════════════  Footer  ═══════════════════════════ -->
+  <footer>
+    <div class="word">HEARTFORGE</div>
+    <div class="tag">Private Digital Exhibition Studio</div>
+    <div class="links">
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="#" id="footer-contact-link">Contact</a>
+    </div>
+  </footer>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── Mailto links ─────────────────────────────────────────────────────
+  // Enquire button: keeps a helpful pre-filled enquiry template.
+  var subject = 'Commission Availability Enquiry';
+  var body = "Hello Heartforge Studio,\n\n" +
+    "I'd like to enquire about commission availability for an upcoming Birthday Exhibition.\n\n" +
+    "Preferred celebration date: \n" +
+    "Country: \n\n" +
+    "Thank you.";
+  var enquireMailto = 'mailto:Binax057@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  var enquireLink = document.getElementById('enquire-link');
+  if (enquireLink) enquireLink.href = enquireMailto;
+
+  // Footer Contact link: plain email address, no pre-filled subject or body.
+  var footerContact = document.getElementById('footer-contact-link');
+  if (footerContact) footerContact.href = 'mailto:Binax057@gmail.com';
+
+  // ── Ambient video backdrop ────────────────────────────────────────────
+  var bgVideo = document.getElementById('bg-video');
+  if (bgVideo) {
+    var showVideo = function () { bgVideo.classList.add('is-ready'); };
+    if (bgVideo.readyState >= 2) {
+      showVideo();
+    } else {
+      bgVideo.addEventListener('loadeddata', showVideo, { once: true });
+      bgVideo.addEventListener('canplay', showVideo, { once: true });
+      bgVideo.addEventListener('error', function () {
+        console.warn('Heartforge: background video failed to load — check that heartforge-ambient.mp4 is uploaded in the same folder as this page.');
+      });
+    }
+    bgVideo.play().catch(function () {});
+  }
+
+  // ── Cursor glow (desktop, hover-capable only) ─────────────────────────
+  var glow = document.getElementById('cursor-glow');
+  if (glow && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    var gx = 0, gy = 0, tx = 0, ty = 0, raf = null;
+    document.addEventListener('mousemove', function (e) {
+      tx = e.clientX; ty = e.clientY;
+      glow.classList.add('is-active');
+      if (!raf) raf = requestAnimationFrame(step);
+    });
+    function step() {
+      gx += (tx - gx) * 0.12;
+      gy += (ty - gy) * 0.12;
+      glow.style.transform = 'translate(' + gx + 'px, ' + gy + 'px) translate(-50%, -50%)';
+      if (Math.abs(tx - gx) > 0.3 || Math.abs(ty - gy) > 0.3) {
+        raf = requestAnimationFrame(step);
+      } else {
+        raf = null;
+      }
+    }
+  }
+
+  // ── Locked hero → main experience ────────────────────────────────────
+  var hero = document.getElementById('hero');
+  var body_ = document.body;
+  var beginBtn = document.getElementById('begin-btn');
+  var unlocked = false;
+
+  function preventScrollKeys(e) {
+    var keys = [32, 33, 34, 35, 36, 37, 38, 39, 40];
+    if (keys.indexOf(e.keyCode) > -1) e.preventDefault();
+  }
+  function preventScroll(e) { e.preventDefault(); }
+
+  document.addEventListener('wheel', preventScroll, { passive: false });
+  document.addEventListener('touchmove', preventScroll, { passive: false });
+  document.addEventListener('keydown', preventScrollKeys, { passive: false });
+
+  function releaseHero() {
+    if (unlocked) return;
+    unlocked = true;
+    hero.classList.add('hero-exit');
+    body_.classList.remove('hero-locked');
+    document.removeEventListener('wheel', preventScroll);
+    document.removeEventListener('touchmove', preventScroll);
+    document.removeEventListener('keydown', preventScrollKeys);
+    window.setTimeout(function () {
+      hero.classList.add('hero-done');
+      revealCheck();
+    }, 1150);
+  }
+
+  beginBtn.addEventListener('click', releaseHero);
+
+  // ── Scroll-reveal ────────────────────────────────────────────────────
+  var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+
+  function revealCheck() {
+    var vh = window.innerHeight;
+    revealEls.forEach(function (el) {
+      if (el.classList.contains('is-visible')) return;
+      var rect = el.getBoundingClientRect();
+      if (rect.top < vh * 0.9) el.classList.add('is-visible');
+    });
+  }
+
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+    revealEls.forEach(function (el) { io.observe(el); });
+  } else {
+    window.addEventListener('scroll', revealCheck, { passive: true });
+    revealCheck();
+  }
+})();
+</script>
+
+</body>
+</html>
